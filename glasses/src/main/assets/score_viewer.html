@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Score Viewer</title>
+    <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000000;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+        
+        #score-container {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        #score-title {
+            position: absolute;
+            top: 10px;
+            left: 20px;
+            color: #00FF00;
+            font-size: 18px;
+            font-weight: bold;
+            z-index: 10;
+        }
+        
+        #score-canvas {
+            position: absolute;
+            top: 50px;
+            left: 0;
+        }
+        
+        /* VexFlow 样式覆盖 */
+        svg {
+            background-color: transparent !important;
+        }
+        
+        svg path, svg line, svg rect, svg circle, svg text {
+            stroke: #00FF00 !important;
+            fill: #00FF00 !important;
+        }
+        
+        /* 高亮当前音符 */
+        .highlight {
+            stroke: #00FFFF !important;
+            fill: #00FFFF !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="score-container">
+        <div id="score-title"></div>
+        <div id="score-canvas"></div>
+    </div>
+
+    <script>
+        let allNotes = [];
+        let currentNoteIndex = 0;
+        let isPlaying = false;
+        let animationId = null;
+        
+        // 简化的 MusicXML 解析
+        function parseMusicXML(xmlString) {
+            try {
+                const parser = new DOMParser();
+                const xmlDoc = parser.parseFromString(xmlString, 'text/xml');
+                
+                // 检查解析错误
+                const parseError = xmlDoc.querySelector('parsererror');
+                if (parseError) {
+                    Android.log('XML parse error: ' + parseError.textContent);
+                    return [];
+                }
+                
+                // 提取标题
+                const titleElement = xmlDoc.querySelector('work-title, movement-title, credit-words');
+                const title = titleElement ? titleElement.textContent.trim() : 'Untitled';
+                document.getElementById('score-title').textContent = title;
+                
+                // 提取音符
+                const noteElements = xmlDoc.querySelectorAll('note');
+                const notes = [];
+                
+                noteElements.forEach((noteEl, index) => {
+                    // 跳过和弦中的非第一个音符
+                    if (noteEl.querySelector('chord')) {
+                        return;
+                    }
+                    
+                    const isRest = noteEl.querySelector('rest') !== null;
+                    
+                    if (isRest) {
+                        notes.push({ 
+                            type: 'rest',
+                            index: index
+                        });
+                    } else {
+                        const pitch = noteEl.querySelector('pitch');
+                        if (pitch) {
+                            const step = pitch.querySelector('step')?.textContent || 'C';
+                            const octave = pitch.querySelector('octave')?.textContent || '4';
+                            const alter = pitch.querySelector('alter')?.textContent || '0';
+                            
+                            notes.push({
+                                type: 'note',
+                                step: step.toLowerCase(),
+                                octave: octave,
+                                alter: parseInt(alter),
+                                index: index
+                            });
+                        }
+                    }
+                });
+                
+                Android.log('Parsed ' + notes.length + ' notes from MusicXML');
+                return notes;
+            } catch (e) {
+                Android.log('Error parsing MusicXML: ' + e.message);
+                return [];
+            }
+        }
+        
+        let canvas, ctx;
+        let scrollOffset = 0;
+        const noteSpacing = 50;
+        const scrollSpeed = 30; // 像素/秒
+        let lastFrameTime = 0;
+        
+        // 初始化 Canvas
+        function initCanvas() {
+            const container = document.getElementById('score-canvas');
+            container.innerHTML = '';
+            
+            canvas = document.createElement('canvas');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight - 60;
+            container.appendChild(canvas);
+            
+            ctx = canvas.getContext('2d');
+        }
+        
+        // 绘制五线谱
+        function drawStaff() {
+            const staffTop = 80;
+            const lineSpacing = 15;
+            
+            ctx.strokeStyle = '#00FF00';
+            ctx.lineWidth = 2;
+            
+            for (let i = 0; i < 5; i++) {
+                const y = staffTop + i * lineSpacing;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+        }
+        
+        // 绘制单个音符
+        function drawNote(note, x, isHighlight) {
+            const staffTop = 80;
+            const lineSpacing = 15;
+            
+            ctx.fillStyle = isHighlight ? '#00FFFF' : '#00FF00';
+            ctx.strokeStyle = isHighlight ? '#00FFFF' : '#00FF00';
+            
+            if (note.type === 'rest') {
+                // 绘制休止符
+                ctx.font = '20px Arial';
+                ctx.fillText('𝄽', x - 8, staffTop + lineSpacing * 2);
+            } else {
+                // 计算音符 Y 位置
+                const pitchMap = { c: 0, d: 1, e: 2, f: 3, g: 4, a: 5, b: 6 };
+                const pitchIndex = pitchMap[note.step] || 0;
+                const octaveOffset = (parseInt(note.octave) - 4) * 7;
+                const totalOffset = pitchIndex + octaveOffset;
+                const y = staffTop + lineSpacing * 4 - (totalOffset * lineSpacing / 2);
+                
+                // 绘制符头（实心圆）
+                ctx.beginPath();
+                ctx.arc(x, y, 7, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 绘制符干
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                if (y < staffTop + lineSpacing * 2) {
+                    // 符干向下
+                    ctx.moveTo(x - 7, y);
+                    ctx.lineTo(x - 7, y + 35);
+                } else {
+                    // 符干向上
+                    ctx.moveTo(x + 7, y);
+                    ctx.lineTo(x + 7, y - 35);
+                }
+                ctx.stroke();
+                
+                // 绘制升降号
+                if (note.alter !== 0) {
+                    ctx.font = '16px Arial';
+                    const accidental = note.alter > 0 ? '♯' : '♭';
+                    ctx.fillText(accidental, x - 20, y + 5);
+                }
+            }
+        }
+        
+        // 渲染整个乐谱
+        function renderFrame() {
+            if (!canvas || !ctx) return;
+            
+            // 清空画布
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制五线谱
+            drawStaff();
+            
+            // 绘制音符
+            const startX = 100;
+            for (let i = 0; i < allNotes.length; i++) {
+                const x = startX + i * noteSpacing - scrollOffset;
+                
+                // 只绘制可见范围内的音符
+                if (x < -50 || x > canvas.width + 50) continue;
+                
+                const isHighlight = (i === currentNoteIndex && isPlaying);
+                drawNote(allNotes[i], x, isHighlight);
+            }
+            
+            // 绘制播放指示线（固定在屏幕中央）
+            if (isPlaying) {
+                ctx.strokeStyle = '#FF0000';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(canvas.width / 3, 60);
+                ctx.lineTo(canvas.width / 3, 200);
+                ctx.stroke();
+            }
+        }
+        
+        // 动画循环
+        function animate(timestamp) {
+            if (!lastFrameTime) lastFrameTime = timestamp;
+            const deltaTime = (timestamp - lastFrameTime) / 1000; // 转换为秒
+            lastFrameTime = timestamp;
+            
+            if (isPlaying) {
+                // 更新滚动偏移
+                scrollOffset += scrollSpeed * deltaTime;
+                
+                // 更新当前音符索引
+                const targetX = 100 - scrollOffset;
+                const centerX = canvas.width / 3;
+                
+                for (let i = 0; i < allNotes.length; i++) {
+                    const noteX = 100 + i * noteSpacing - scrollOffset;
+                    if (noteX <= centerX && (i === allNotes.length - 1 || 100 + (i + 1) * noteSpacing - scrollOffset > centerX)) {
+                        currentNoteIndex = i;
+                        break;
+                    }
+                }
+                
+                // 检查是否播放完成
+                if (currentNoteIndex >= allNotes.length - 1 && 100 + allNotes.length * noteSpacing - scrollOffset < 0) {
+                    isPlaying = false;
+                    Android.onPlaybackComplete();
+                }
+            }
+            
+            renderFrame();
+            requestAnimationFrame(animate);
+        }
+        
+        // 初始化并开始渲染
+        function initScore(notes) {
+            initCanvas();
+            allNotes = notes;
+            renderFrame();
+            requestAnimationFrame(animate);
+            Android.log('Score initialized with ' + notes.length + ' notes');
+        }
+        
+        // Android 调用接口
+        window.loadMusicXML = function(xmlString) {
+            Android.log('Loading MusicXML...');
+            const notes = parseMusicXML(xmlString);
+            if (notes.length > 0) {
+                initScore(notes);
+            } else {
+                Android.log('No notes to render');
+            }
+        };
+        
+        window.startPlayback = function() {
+            Android.log('Starting playback');
+            isPlaying = true;
+            scrollOffset = 0;
+            currentNoteIndex = 0;
+            lastFrameTime = 0;
+        };
+        
+        window.pausePlayback = function() {
+            Android.log('Pausing playback');
+            isPlaying = false;
+        };
+        
+        window.stopPlayback = function() {
+            Android.log('Stopping playback');
+            isPlaying = false;
+            scrollOffset = 0;
+            currentNoteIndex = 0;
+        };
+    </script>
+</body>
+</html>

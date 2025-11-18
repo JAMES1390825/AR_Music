@@ -1,0 +1,217 @@
+1、向眼镜端发送数据
+向眼镜端发送数据前，需要保证设备处于蓝牙连接状态。
+
+眼镜端可以通过fun sendStream(type: CxrStreamType, stream: ByteArray, fileName: String, cb: SendStatusCallback): CxrStatus? 方法向眼镜端发送流数据。并可以在数据流发送成功时在SendStatusCallback 接口的fun onSendStreamSucceed()回调中获知，以及在fun onSendFailed(p0: ValueUtil.CxrSendErrorCode?)回调中获取失败原因。
+
+val streamCallback = object : SendStatusCallback{
+    /**
+     * send succeed
+     */
+    override fun onSendSucceed() {
+
+    }
+
+    /**
+     * send failed
+     * @param errorCode
+     * @see ValueUtil.CxrSendErrorCode
+     */
+    override fun onSendFailed(errorCode: ValueUtil.CxrSendErrorCode?) {
+        TODO("Not yet implemented")
+    }
+
+}
+
+/**
+ * send stream
+ * @param type
+ * @see ValueUtil.CxrStreamType
+ * @see ValueUtil.CxrStreamType.WORD_TIPS teleprompter words
+ * @param stream
+ * @param fileName
+ * @return send status
+ * @see ValueUtil.CxrStatus
+ * @see ValueUtil.CxrStatus.REQUEST_SUCCEED request succeed
+ * @see ValueUtil.CxrStatus.REQUEST_WAITING request waiting, do not request again
+ * @see ValueUtil.CxrStatus.REQUEST_FAILED request failed
+ */
+fun sendStream(type: ValueUtil.CxrStreamType, stream: ByteArray, fileName: String): ValueUtil.CxrStatus? {
+    return CxrApi.getInstance().sendStream(type, stream, fileName, streamCallback)
+}
+2 读取眼镜端未同步媒体文件
+读取眼镜端未同步媒体文件是，需要保证设备处于蓝牙连接状态
+
+可以通过fun getUnsyncNum(cb: UnsyncNumResultCallback): CxrStatus 方法获取眼镜端未同步媒体文件。并可以在UnsyncNumResultCallback 接口中的fun onUnsyncNumResult(status: ValueUtil.CxrStatus?,audioNum: Int,pictureNum: Int,videoNum: Int) 回调，返回未同步媒体文件的数量。
+
+// get unsync num
+private val unSyncCallback = object : UnsyncNumResultCallback{
+    /**
+     * get un sync num result
+     * @param status
+     * @see ValueUtil.CxrStatus
+     * @see ValueUtil.CxrStatus.RESPONSE_SUCCEED response succeed
+     * @see ValueUtil.CxrStatus.RESPONSE_INVALID response invalid
+     * @see ValueUtil.CxrStatus.RESPONSE_TIMEOUT response timeout
+     * @param audioNum
+     * @param pictureNum
+     * @param videoNum
+     */
+    override fun onUnsyncNumResult(
+        status: ValueUtil.CxrStatus?,
+        audioNum: Int,
+        pictureNum: Int,
+        videoNum: Int
+    ) {
+
+    }
+
+}
+
+/**
+ * get unsync num
+ * 
+ * @return get unsync num status
+ * @see ValueUtil.CxrStatus
+ * @see ValueUtil.CxrStatus.REQUEST_SUCCEED request succeed
+ * @see ValueUtil.CxrStatus.REQUEST_WAITING request waiting, do not request again
+ * @see ValueUtil.CxrStatus.REQUEST_FAILED request failed
+ */ 
+fun getUnsyncNum(): ValueUtil.CxrStatus? {
+    return CxrApi.getInstance().getUnsyncNum(unSyncCallback)
+}
+3 监听眼镜端媒体文件更新
+可以通过设置MediaFilesUpdateListener接口获取眼镜端媒体文件的更新。
+
+// set media files update listener
+private val mediaFileUpdateListener = object : MediaFilesUpdateListener {
+    /**
+     * media files updated
+     */
+    override fun onMediaFilesUpdated() {
+    }
+}
+/**
+ * set media files update listener
+ * 
+ * @param set true: set listener, false: remove listener
+ */
+fun setMediaFilesUpdateListener(set: Boolean){
+    CxrApi.getInstance().setMediaFilesUpdateListener(if (set) mediaFileUpdateListener else null)
+}
+4 同步媒体文件
+从眼镜端同步媒体文件，需要使用Wi-Fi 通信模块，请在同步之前完成Wi-Fi 通信模块的初始化
+
+4.1 同步指定类型所有文件
+可以通过fun startSync(svaePaht: String, types: Array<ValueUtil.CxrMediaType>, SyncStatusCallbackcallback): Boolean方法开始进行媒体文件同步。
+
+其中：
+
+savaPath：文件存储地址（请注意文件管理权限）
+
+types：CxrMediaType，支持同时同步多种类型。
+
+CxrMediaType：
+AUDIO：音频文件
+PICTURE：图片文件
+VIDEO：视频文件
+ALL：所有文件
+callback：CxrSyncCallback，同步回调
+
+CxrSyncCallback：
+fun onSyncStart()：开始同步时回调
+fun onSingleFileSynced(fileName: String?)：单个文件<fileName>同步成功时回调
+fun onSyncFailed()：同步失败时回调
+fun onSyncFinished()：同步完成时回调
+返回值：请求成功返回true，请求失败返回false。
+
+示例：
+
+// sync status callback
+private val syncCallback = object : SyncStatusCallback{
+    /**
+     * sync start
+     */
+    override fun onSyncStart() {
+    }
+
+    /**
+     * sync single file
+     * @param fileName file name which sync success
+     */
+    override fun onSingleFileSynced(fileName: String?) {
+    }
+
+    /**
+     * sync failed
+     */
+    override fun onSyncFailed() {
+    }
+
+    /**
+     * sync finished
+     */
+    override fun onSyncFinished() {
+    }
+}
+
+/**
+ * start sync
+ *
+ * @param svaePaht save path
+ * @param types sync types
+ * @return sync status true: sync succeed, false: sync failed
+ */
+fun startSync(svaePaht: String, types: Array<ValueUtil.CxrMediaType>): Boolean {
+    return CxrApi.getInstance().startSync(svaePaht, types, syncCallback)
+}
+4.2 同步单个文件
+也可以使用fun syncSingleFiles(savePath: String, mediaType: ValueUtil.CxrMediaType, filePath: String, SyncStatusCallbackcallback): Boolean接口同步指定类型的单个媒体文件。
+
+其中：
+
+filePath: 眼镜端文件路径
+// sync status callback
+private val syncCallback = object : SyncStatusCallback{
+    /**
+     * sync start
+     */
+    override fun onSyncStart() {
+    }
+
+    /**
+     * sync single file
+     * @param fileName file name which sync success
+     */
+    override fun onSingleFileSynced(fileName: String?) {
+    }
+
+    /**
+     * sync failed
+     */
+    override fun onSyncFailed() {
+    }
+
+    /**
+     * sync finished
+     */
+    override fun onSyncFinished() {
+    }
+}
+/**
+ * sync single file
+ *
+ * @param savePath save path
+ * @param mediaType media type
+ * @param fileName file name
+ * 
+ * @return sync status true: sync succeed, false: sync failed
+ */
+fun syncSingleFiles(savePath: String , mediaType: ValueUtil.CxrMediaType, fileName: String): Boolean {
+    return CxrApi.getInstance().syncSingleFile(savePath,  mediaType,fileName, syncCallback)
+}
+4.3 停止同步
+同步过程中可以使用fun stopSync()方法停止同步
+
+private fun stopSync() {
+    CxrApi.getInstance().stopSync()
+}

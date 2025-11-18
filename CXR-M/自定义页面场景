@@ -1,0 +1,299 @@
+自定义页面场景
+在CXR-M SDK 中，提供了可以自定义显示的界面，开发者可以在不开发眼镜端页面的情况下通过自定义界面场景在眼镜端显示自定义内容。
+
+1 打开自定义界面
+可以通过fun openCustomView(content: String):ValueUtil.CxrStatus?接口，打开起定义View。其中content 是页面初始化内容。
+
+/**
+ * open custom view
+ *
+ * @param content json format view content
+ *
+ * @return open request status
+ * @see ValueUtil.CxrStatus
+ * @see ValueUtil.CxrStatus.REQUEST_SUCCEED request succeed
+ * @see ValueUtil.CxrStatus.REQUEST_WAITING request waiting, do not request again
+ * @see ValueUtil.CxrStatus.REQUEST_FAILED request failed
+ */
+fun openCustomView(content: String): ValueUtil.CxrStatus {
+    return CxrApi.getInstance().openCustomView(content)
+2 监听自定义页面状态
+可以通过设置CustomViewListener来监听自定义View 状态。
+
+// Custom View Listener
+private val customViewListener = object : CustomViewListener {
+    /**
+     * custom view icons sent
+     */
+    override fun onIconsSent() {
+    }
+
+    /**
+     * custom view opened
+     */
+    override fun onOpened() {
+    }
+
+    /**
+     * custom view closed
+     */
+    override fun onOpenFailed(p0: Int) {
+    }
+
+    /**
+     * custom view updated
+     */
+    override fun onUpdated() {
+    }
+
+    /**
+     * custom view closed
+     */
+    override fun onClosed() {
+    }
+}
+
+/**
+ * set custom view listener (true: set listener, false: remove listener)
+ */
+fun setCustomViewListener(set: Boolean){
+    CxrApi.getInstance().setCustomViewListener(if (set) customViewListener else null)
+}
+3 更新页面
+可以通过fun updateCustomView(content: String): ValueUtil.CxrStatus?接口来更新页面显示。
+
+/**
+ * update custom view
+ * @param content: custom view content that need update
+ * @return: update request status
+ * @see ValueUtil.CxrStatus
+ * @see ValueUtil.CxrStatus.REQUEST_SUCCEED request succeed
+ * @see ValueUtil.CxrStatus.REQUEST_WAITING request waiting, do not request again
+ * @see ValueUtil.CxrStatus.REQUEST_FAILED request failed
+ */
+fun updateCustomView(content: String): ValueUtil.CxrStatus {
+    return CxrApi.getInstance().updateCustomView(content)
+}
+4 关闭页面
+可以通过fun closeCustomView(): ValueUtil.CxrStatus?接口关闭自定义页面场景。
+
+/**
+ * close custom view
+ * @return close request status
+ * @see ValueUtil.CxrStatus
+ * @see ValueUtil.CxrStatus.REQUEST_SUCCEED request succeed
+ * @see ValueUtil.CxrStatus.REQUEST_WAITING request waiting, do not request again
+ * @see ValueUtil.CxrStatus.REQUEST_FAILED request failed
+ */
+fun closeCustomView(): ValueUtil.CxrStatus {
+    return CxrApi.getInstance().closeCustomView()
+}
+5 上传图片资源
+如果页面资源中有图片内容，需要提前上传，这里对图片的分辨率有要求，不要大于128*128px，同时为保证相应速率也需要控制图片数量，最好不要大于10张。
+
+/**
+ * Send custom icons to glasses
+ *
+ * @param icons icons to send
+ * @see IconInfo
+ * @return send custom icons request status
+ * @see ValueUtil.CxrStatus
+ * @see ValueUtil.CxrStatus.REQUEST_SUCCEED request success
+ * @see ValueUtil.CxrStatus.REQUEST_WAITING request waiting, do not request again
+ * @see ValueUtil.CxrStatus.REQUEST_FAILED request failed
+ */
+fun sendCustomIcons(icons: List<IconInfo>): ValueUtil.CxrStatus? {
+    return CxrApi.getInstance().sendCustomViewIcons(icons)
+}
+其中IconInfo类包含两个参数：name:在初始化或者更新时对照片的判断；data:图片的Base64字段。这里需要注意，图片的绿色通道是会在眼镜端做显示的，其他通道不显示。
+
+6 初始化Json 字段
+注意，页面描述使用Json。
+
+布局支持：LinearLayout和RelativeLayout。
+
+控件	参数	值
+LinearLayout	id	[id]
+layout_width
+layout_height	match_parent
+wrap_content
+[value]dp
+layout_gravity(控制子控件gravity)
+gravity	start
+top
+end
+bottom
+center
+center_horizontal
+center_vertical
+orientation	vertical
+horizontal
+marginStart
+marginTop
+marginEnd
+marginBottom	[value]dp
+layout_weight(控制子控件weight)	[value]
+paddingStart
+paddingTop
+paddingEnd
+paddingBottom	[value]dp
+backgroundColor	#FF000000
+RelativeLayout	id	[id]
+layout_width
+layout_height	match_parent
+wrap_content
+[value]dp
+paddingStart
+paddingEnd
+paddingTop
+paddingBottom	[value]dp
+backgroundColor	#FF000000
+marginStart
+marginEnd
+marginTop
+marginBottom	[value]dp
+layout_toStartOf
+layout_above
+layout_toEndOf
+layout_below
+layout_alignBaseLine
+layout_alignStart
+layout_alignEnd
+layout_alignTop
+layout_alignBottom	[id]
+layout_alignParentStart
+layout_alignParentEnd
+layout_alignParentTop
+layout_alignParentBottom
+layout_centerInParent
+layout_centerHorizontal
+layout_centerVertical	true
+false
+控件支持TextView、ImageView
+
+控件	参数	值
+TextView	id	[id]
+layout_width
+layout_height	match_parent
+wrap_content
+[value]dp
+text	[text]
+textColor	#FF00FF00
+textSize	[value]sp
+gravity	start
+top
+end
+bottom
+center
+center_horizontal
+center_vertical
+textStyle	bold
+italic
+paddingStart
+paddingEnd
+paddingTop
+paddingBottom	[value]dp
+marginStart
+marginEnd
+marginTop
+marginBottom	[value]dp
+ImageView	id	[id]
+layout_width
+layout_height	match_parent
+wrap_content
+[value]dp
+name	[icon_name]
+scaleType	matrix
+fix_xy
+fix_start
+fix_center
+fix_end
+center
+center_crop
+center_inside
+以下是一个简单的使用初始化Json 案例：
+
+{
+  "type": "LinearLayout",
+  "props": {
+    "layout_width": "match_parent",
+    "layout_height": "match_parent",
+    "orientation": "vertical",
+    "gravity": "center_horizontal",
+    "paddingTop": "140dp",
+    "paddingBottom": "100dp",
+    "backgroundColor": "#FF000000"
+  },
+  "children": [
+    {
+      "type": "TextView",
+      "props": {
+        "id": "tv_title",
+        "layout_width": "wrap_content",
+        "layout_height": "wrap_content",
+        "text": "Init Text",
+        "textSize": "16sp",
+        "textColor": "#FF00FF00",
+        "textStyle": "bold",
+        "marginBottom": "20dp"
+      }
+    },
+    {
+      "type": "RelativeLayout",
+      "props": {
+        "width": "match_parent",
+        "height": "100dp",
+        "backgroundColor": "#00000000",
+        "padding": "10dp"
+      },
+      "children": [
+        {
+          "type": "ImageView",
+          "props": {
+            "id": "iv_icon",
+            "layout_width": "60dp",
+            "layout_height": "60dp",
+            "name": "icon_name0",
+            "layout_alignParentStart": "true",
+            "layout_centerVertical": "true"
+          }
+        },
+        {
+          "type": "TextView",
+          "props": {
+            "id": "tv_text",
+            "layout_width": "wrap_content",
+            "layout_height": "wrap_content",
+            "text": "Text to the end of Icon",
+            "textSize": "16sp",
+            "textColor": "#FF00FF00",
+            "layout_toEndOf": "iv_icon",
+            "layout_centerVertical": "true",
+            "marginStart": "15dp"
+          }
+        }
+      ]
+    }
+  ]
+}
+7 更新Json 字段
+在传递更新内容时，也使用Json 格式，传递内容需要包含要传递的id。如果是图片，要传递相应的图片Id。
+
+以下是一个简单示例：
+
+[
+  {
+    "action": "update",
+    "id": "tv_title",
+    "props": {
+      "text": "Update Text"
+    }
+  },
+  {
+    "action": "update",
+    "id": "iv_icon",
+    "props": {
+      "name": "icon_name1"
+    }
+  }
+]

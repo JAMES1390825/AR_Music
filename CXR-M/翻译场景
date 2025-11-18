@@ -1,0 +1,59 @@
+翻译场景
+1 打开/关闭翻译场景
+可以使用fun controlScene(ValueUtil.CxrSceneType.Translation, openOrClose: Boolean, null):ValueUtil.CxrStatus?接口打开或关闭翻译场景。
+
+/**
+ * open or close teleprompter
+ *
+ * @param toOpen true: open, false: close
+ * @return open or close status
+ * @see ValueUtil.CxrStatus
+ * @see ValueUtil.CxrStatus.REQUEST_SUCCEED request succeed
+ * @see ValueUtil.CxrStatus.REQUEST_WAITING request waiting, do not request again
+ * @see ValueUtil.CxrStatus.REQUEST_FAILED request failed
+ */
+fun openOrCloseWordTips(toOpen: Boolean): ValueUtil.CxrStatus? {
+    return CxrApi.getInstance().controlScene(ValueUtil.CxrSceneType.WORD_TIPS, toOpen, null)
+}
+2 发送翻译内容给眼镜
+翻译场景是一个比较特殊的场景，在当前场景下，需要展示的是对话方的内容的翻译结果，所以，在进入翻译场景时，眼镜端将进入远场拾音模式，即佩戴者的语音将不被拾取。
+
+可以通过fun sendTranslationContent(id: Int, subId: Int, temporary: Boolean, finished: Boolean, content: String): ValueUtil.CxrStatus?接口发送翻译结果。其中id 指的是某个vad 的序号。
+
+/**
+ * send translation content
+ *
+ * @param vadId vad id
+ * @param subId sub id
+ * @param temporary true: temporary content, false: permanent content
+ * @param finished true: finished content, false: not finished content
+ * @param content content
+ * @return send translation content status
+ * @see ValueUtil.CxrStatus
+ * @see ValueUtil.CxrStatus.REQUEST_SUCCEED request succeed
+ * @see ValueUtil.CxrStatus.REQUEST_WAITING request waiting, do not request again
+ * @see ValueUtil.CxrStatus.REQUEST_FAILED request failed
+ */
+fun sendTranslationContent(vadId:Int, subId:Int, temporary: Boolean, finished: Boolean, content: String): ValueUtil.CxrStatus{
+    return CxrApi.getInstance().sendTranslationContent(vadId, subId, temporary, finished, content)
+}
+3 配置翻译内容显示参数
+可以通过fun configTranslationText(textSize: Int, startPointX: Int, startPointY: Int, width: Int, height:Int):ValueUtil.CxrStatus? 接口来设置翻译场景参数。
+
+/**
+ * config translation text
+ *
+ * @param textSize text size
+ * @param startPointX start point x
+ * @param startPointY start point y
+ * @param width width
+ * @param height height
+ * @return config translation text status
+ * @see ValueUtil.CxrStatus
+ * @see ValueUtil.CxrStatus.REQUEST_SUCCEED request succeed
+ * @see ValueUtil.CxrStatus.REQUEST_WAITING request waiting, do not request again
+ * @see ValueUtil.CxrStatus.REQUEST_FAILED request failed
+ */
+fun configTranslationText(textSize: Int, startPointX: Int, startPointY: Int, width: Int, height: Int): ValueUtil.CxrStatus{
+    return CxrApi.getInstance().configTranslationText(textSize, startPointX, startPointY, width, height)
+}

@@ -1,0 +1,89 @@
+提词器场景
+1 打开/关闭提词器场景
+可以使用fun controlScene(ValueUtil.CxrSceneType.WORD_TIPS, openOrClose: Boolean, null):ValueUtil.CxrStatus?接口打开或关闭提词器场景。
+
+/**
+ * open or close teleprompter
+ *
+ * @param toOpen true: open, false: close
+ * @return open or close status
+ * @see ValueUtil.CxrStatus
+ * @see ValueUtil.CxrStatus.REQUEST_SUCCEED request succeed
+ * @see ValueUtil.CxrStatus.REQUEST_WAITING request waiting, do not request again
+ * @see ValueUtil.CxrStatus.REQUEST_FAILED request failed
+ */
+fun openOrCloseWordTips(toOpen: Boolean): ValueUtil.CxrStatus? {
+    return CxrApi.getInstance().controlScene(ValueUtil.CxrSceneType.WORD_TIPS, toOpen, null)
+}
+2 发送提词器数据
+可以通过fun sendStream(ValueUtil.CxrStreamType.WORD_TIPS, content: ByteArray, fileName: String, cb: SendStatusCallback)接口发送提词器内容。
+
+private val sendCallback = object : SendStatusCallback{
+    /**
+     * send succeed
+     */
+    override fun onSendSucceed() {
+
+    }
+    /**
+     * send failed
+     *
+     * @param p0 error code
+     * @see ValueUtil.CxrSendErrorCode
+     */
+    override fun onSendFailed(p0: ValueUtil.CxrSendErrorCode?) {
+    }
+
+}
+
+/**
+ * set teleprompter text
+ *
+ * @param text teleprompter text
+ * @return set text status
+ * @see ValueUtil.CxrStatus
+ * @see ValueUtil.CxrStatus.REQUEST_SUCCEED request succeed
+ * @see ValueUtil.CxrStatus.REQUEST_WAITING request waiting, do not request again
+ * @see ValueUtil.CxrStatus.REQUEST_FAILED request failed
+ */
+fun setWordTipsText(text: String, fileName: String): ValueUtil.CxrStatus? {
+    return CxrApi.getInstance().sendStream(ValueUtil.CxrStreamType.WORD_TIPS, text.toByteArray(), fileName, sendCallback)
+}
+3 设置提词器场景参数
+可以通过fun configWordTipsText(textSize: Float, lineSpace: Float, mode: String, startPointX: Int, startPointY: Int, width: Int, height:Int):ValueUtil.CxrStatus? 接口来设置提词器场景参数。
+
+/**
+ * config teleprompter text
+ *
+ * @param textSize text size
+ * @param lineSpace line space
+ * @param mode mode ["ai", "normal"] ["normal" means normal mode, "ai" means ai mode, auto scroll when asr result touched the last few words on screen]
+ * @param startPointX start point x
+ * @param startPointY start point y
+ * @param width width
+ * @param height height
+ * @return config text status
+ * @see ValueUtil.CxrStatus
+ * @see ValueUtil.CxrStatus.REQUEST_SUCCEED request succeed
+ * @see ValueUtil.CxrStatus.REQUEST_WAITING request waiting, do not request again
+ * @see ValueUtil.CxrStatus.REQUEST_FAILED request failed
+ */ 
+fun configWordTipsText(textSize: Float, lineSpace: Float, mode: String, startPointX: Int, startPointY: Int, width: Int, height: Int): ValueUtil.CxrStatus? {
+    return CxrApi.getInstance().configWordTipsText(textSize, lineSpace, mode, startPointX, startPointY, width, height)
+}
+4 提词器ASR 结果
+当提词器的设置为"ai"模式后，是支持根据ASR 结果自动上滑的，可以通过fun sendWordTipsAsrContent(content: String): ValueUtil.CxrStatus?发送ASR 结果到提词器场景，如果触发到最后几个字符，则自动上滑。
+
+/**
+ * send teleprompter asr content
+ *
+ * @param content asr content
+ * @return send asr content status
+ * @see ValueUtil.CxrStatus
+ * @see ValueUtil.CxrStatus.REQUEST_SUCCEED request succeed
+ * @see ValueUtil.CxrStatus.REQUEST_WAITING request waiting, do not request again
+ * @see ValueUtil.CxrStatus.REQUEST_FAILED request failed
+ */
+fun sendWordTipsAsrContent(content: String): ValueUtil.CxrStatus? {
+    return CxrApi.getInstance().sendAsrContent(content)
+}
